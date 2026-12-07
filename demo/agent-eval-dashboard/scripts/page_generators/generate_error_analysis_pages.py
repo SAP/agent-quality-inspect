@@ -29,7 +29,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from agent_inspect.tools.error_analysis.statistic_analysis import StatisticAnalysis
 
-from .shared_styles import SHARED_CSS, esc, fmt, fmt_model, slugify
+from .shared_styles import SHARED_CSS, esc, fmt, fmt_model, slugify, safe_json_for_script
 
 # Add src to path to allow pickle to load agent_inspect modules
 REPO_ROOT = Path(__file__).parent.parent.parent.parent.parent
@@ -418,7 +418,7 @@ def build_error_analysis_page(
     summary = error_data["summary"]
 
     # Prepare data for JavaScript
-    data_json = json.dumps(
+    data_json = safe_json_for_script(
         {
             "mean_data": error_data["mean_data"],
             "full_data": error_data["full_data"],
@@ -426,8 +426,7 @@ def build_error_analysis_page(
             "sample_ids": error_data["sample_ids"],
             "num_judges": error_data["num_judges"],
             "summary": summary,
-        },
-        ensure_ascii=False,
+        }
     )
 
     # Build error summary table HTML
