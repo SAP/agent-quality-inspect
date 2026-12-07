@@ -22,7 +22,7 @@ import re
 from pathlib import Path
 from typing import Optional
 
-from .shared_styles import SHARED_CSS, esc, fmt, fmt_model, badge
+from .shared_styles import SHARED_CSS, esc, fmt, fmt_model, badge, safe_json_for_script
 from .generate_error_analysis_pages import (
     generate_error_analysis_pages,
     generate_folder_name,
@@ -523,7 +523,7 @@ def _build_trial_page(
         else f'<a class="link-btn" href="trial_{tid + 1}.html">Trial {tid + 1} →</a>'
     )
 
-    samples_json = json.dumps(trial["samples"], ensure_ascii=False, separators=(",", ":"))
+    samples_json = safe_json_for_script(trial["samples"], separators=(",", ":"))
 
     return f"""<!DOCTYPE html>
 <html lang="en">

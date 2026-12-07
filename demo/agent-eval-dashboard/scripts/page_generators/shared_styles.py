@@ -3,6 +3,8 @@ Shared CSS styles for generated HTML pages.
 Matches the design system from the main leaderboard dashboard.
 """
 
+import json
+
 SHARED_CSS = """
 :root {
   --font:      "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -187,4 +189,24 @@ def slugify(s: str) -> str:
     s = str(s).lower().strip()
     s = re.sub(r"[^\w\s-]", "", s)
     s = re.sub(r"[-\s]+", "_", s)
+    return s
+
+
+def safe_json_for_script(data, **kwargs) -> str:
+    """JSON-serialize data safe for embedding in a <script> block.
+
+    json.dumps does not escape < or > so the HTML parser can close the
+    script element on </script> and interpret <!-- as a comment.  We use
+    valid JSON Unicode escapes for <, >, and & (the same set that
+    Django's json_script filter uses) so the output remains parseable by
+    both json.loads and JavaScript's JSON.parse.  U+2028 and U+2029 are
+    additionally escaped because they are JS line terminators that must
+    not appear literally inside a string literal.
+    """
+    s = json.dumps(data, ensure_ascii=False, **kwargs)
+    s = s.replace("<", "\\u003C")
+    s = s.replace(">", "\\u003E")
+    s = s.replace("&", "\\u0026")
+    s = s.replace(" ", "\\u2028")
+    s = s.replace(" ", "\\u2029")
     return s
