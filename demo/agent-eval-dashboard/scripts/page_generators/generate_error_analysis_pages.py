@@ -42,6 +42,38 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 DASHBOARD_ROOT = Path(__file__).parent.parent.parent  # demo/agent-eval-dashboard
 ERROR_ANALYSIS_BASE = DASHBOARD_ROOT / "leaderboard" / "error_analysis"
 
+# Allowlist of (module, qualname) pairs permitted during pickle reconstruction of
+# error_analysis.pkl.  Any class not listed here raises UnpicklingError, preventing
+# __reduce__-based arbitrary code execution (CWE-502).
+_PICKLE_ALLOWLIST: frozenset = frozenset(
+    {
+        # Python internals used by @dataclass default pickle (protocol 2)
+        ("builtins", "object"),
+        ("copyreg", "_reconstructor"),
+        # agent_inspect data-sample classes
+        ("agent_inspect.models.tools.analysis_models", "SubgoalErrorAnalysisDataSample"),
+        ("agent_inspect.models.tools.analysis_models", "ErrorAnalysisDataSample"),
+        # agent_inspect result classes
+        ("agent_inspect.models.tools.analysis_models", "SubgoalErrorAnalysisResult"),
+        ("agent_inspect.models.tools.analysis_models", "ErrorAnalysisResult"),
+        ("agent_inspect.models.tools.analysis_models", "AnalyzedSubgoalValidation"),
+        ("agent_inspect.models.tools.analysis_models", "AnalyzedValidation"),
+        # nested validation / subgoal models
+        ("agent_inspect.models.metrics.validation_result", "SubGoalValidationResult"),
+        ("agent_inspect.models.metrics.validation_result", "ValidationResult"),
+        ("agent_inspect.models.metrics.agent_data_sample", "SubGoal"),
+    }
+)
+
+
+class _RestrictedUnpickler(pickle.Unpickler):
+    def find_class(self, module: str, name: str):
+        if (module, name) in _PICKLE_ALLOWLIST:
+            return super().find_class(module, name)
+        raise pickle.UnpicklingError(
+            f"Refused to unpickle blocked class {module}.{name}"
+        )
+
 
 # ---------------------------------------------------------------------------
 # Data extraction and statistical analysis
@@ -79,7 +111,7 @@ def match_to_int(completion: str) -> int:
 def load_error_analysis_data(pkl_path: Path) -> Tuple[List[Any], Any]:
     """Load error analysis data from pickle file."""
     with open(pkl_path, "rb") as f:
-        data = pickle.load(f)
+        data = _RestrictedUnpickler(f).load()
 
     if isinstance(data, tuple) and len(data) == 2:
         return data
