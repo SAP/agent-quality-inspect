@@ -2,6 +2,7 @@ from http import HTTPStatus
 
 
 COMPLETE_INCOMPLETE_GRADE_PATTERN = r"(?i)GRADE\s*:\s*([CPI])(.*)$"
+GRADE_DIRECTIVE_PATTERN = r"(?i)GRADE\s*:"
 SUBGOAL_JSON_ARRAY_EXTRACTION_PATTERN = r"\[[\s\S]*\]"
 COMPLETE_INCOMPLETE_PAIR = ["C", "I"]
 TEMPLATE_SUBGOAL = "template_subgoal"

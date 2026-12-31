@@ -395,11 +395,7 @@ def build_error_summary_table(error_data: Dict[str, Any]) -> str:
                     visible_traces = ", ".join(traces[:MAX_VISIBLE_TRACES])
                     hidden_traces = ", ".join(traces[MAX_VISIBLE_TRACES:])
                     more_count = len(traces) - MAX_VISIBLE_TRACES
-                    cell_id = (
-                        f"cell_{cluster_label.replace(' ', '_').replace('/', '_')}_{sid}".replace(
-                            "-", "_"
-                        )
-                    )
+                    cell_id = f"cell_{slugify(cluster_label)}_{sid}"
                     content = f"""<span class="trace-list-visible">{visible_traces}</span><span class="trace-list-hidden" id="hidden_{cell_id}" style="display:none">, {hidden_traces}</span><button class="trace-expand-btn" onclick="toggleTraces('{cell_id}')" id="btn_{cell_id}">+{more_count} more</button>"""
             else:
                 cell_class = ""
