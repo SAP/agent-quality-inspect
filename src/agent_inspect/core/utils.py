@@ -3,6 +3,7 @@ from typing import Any, Dict, Optional
 
 from agent_inspect.exception.error_codes import ErrorCode
 from agent_inspect.exception import InvalidInputValueError
+from agent_inspect.metrics.constants import GRADE_DIRECTIVE_PATTERN
 
 
 def get_config_or_default(config: Optional[Dict[str, Any]], config_key: str, default: Any):
@@ -25,13 +26,19 @@ def match_to_int(completion, regex_pattern, grade_choices):
     Returns:
         1 if grade matches positive_grade, 0 if matches negative_grade
     """
-    match = re.search(regex_pattern, completion)
+    grade_positions = [m.start() for m in re.finditer(GRADE_DIRECTIVE_PATTERN, completion)]
+    if not grade_positions:
+        raise InvalidInputValueError(
+            internal_code=ErrorCode.INVALID_JUDGE_RESPONSE_FORMAT_ERROR.value,
+            message=f"Could not find the judge grade from the completion: {completion}",
+        )
+    match = re.search(regex_pattern, completion[grade_positions[-1]:])
     if not match:
         raise InvalidInputValueError(
             internal_code=ErrorCode.INVALID_JUDGE_RESPONSE_FORMAT_ERROR.value,
             message=f"Could not find the judge grade from the completion: {completion}",
         )
-    grade = match.group(1).upper()  # Normalize to uppercase for comparison
+    grade = match.group(1).upper()
 
     if grade == grade_choices[0].upper():
         correct_int = 1
